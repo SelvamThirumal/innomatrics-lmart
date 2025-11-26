@@ -175,13 +175,96 @@ const Printing = () => {
   const [loading, setLoading] = useState(true)
   const [categories, setCategories] = useState(['All Products'])
 
-  // Extract unique subcategories from products (only subcategories, not main categories)
+  // Sample printing products data
+  const samplePrintingProducts = [
+    {
+      _id: '1',
+      name: 'Business Cards Premium',
+      price: 499,
+      originalPrice: 799,
+      image: 'https://images.unsplash.com/photo-1544716278-ca5e3f4abd8c?w=400&h=300&fit=crop',
+      rating: 4.8,
+      reviews: 124,
+      deliveryTime: '24h',
+      subcategory: 'Business Cards',
+      description: 'Premium quality business cards with glossy finish',
+      isNew: true,
+      discount: 38
+    },
+    {
+      _id: '2',
+      name: 'Brochure Printing',
+      price: 899,
+      originalPrice: 1299,
+      image: 'https://images.unsplash.com/photo-1588666309990-d68f08e3d4a6?w=400&h=300&fit=crop',
+      rating: 4.6,
+      reviews: 89,
+      deliveryTime: '48h',
+      subcategory: 'Brochures',
+      description: 'Professional brochure printing services',
+      discount: 31
+    },
+    {
+      _id: '3',
+      name: 'Poster Printing A3',
+      price: 299,
+      originalPrice: 499,
+      image: 'https://images.unsplash.com/photo-1513475382585-d06e58bcb0e0?w=400&h=300&fit=crop',
+      rating: 4.7,
+      reviews: 156,
+      deliveryTime: '24h',
+      subcategory: 'Posters',
+      description: 'High-quality A3 poster printing',
+      discount: 40
+    },
+    {
+      _id: '4',
+      name: 'Wedding Invitations',
+      price: 1299,
+      originalPrice: 1999,
+      image: 'https://images.unsplash.com/photo-1511795409834-ef04bbd61622?w=400&h=300&fit=crop',
+      rating: 4.9,
+      reviews: 203,
+      deliveryTime: '72h',
+      subcategory: 'Invitations',
+      description: 'Elegant wedding invitation cards',
+      isNew: true,
+      discount: 35
+    },
+    {
+      _id: '5',
+      name: 'Banner Printing',
+      price: 799,
+      originalPrice: 1199,
+      image: 'https://images.unsplash.com/photo-1558655146-9f40138edfeb?w=400&h=300&fit=crop',
+      rating: 4.5,
+      reviews: 78,
+      deliveryTime: '48h',
+      subcategory: 'Banners',
+      description: 'Large format banner printing',
+      discount: 33
+    },
+    {
+      _id: '6',
+      name: 'Sticker Printing',
+      price: 199,
+      originalPrice: 299,
+      image: 'https://images.unsplash.com/photo-1586953208448-b95a79798f07?w=400&h=300&fit=crop',
+      rating: 4.4,
+      reviews: 167,
+      deliveryTime: '24h',
+      subcategory: 'Stickers',
+      description: 'Custom sticker printing',
+      discount: 33
+    }
+  ];
+
+  // Extract unique subcategories from products
   const extractCategories = (products) => {
     const uniqueCategories = new Set()
     uniqueCategories.add('All Products')
     
     products.forEach(product => {
-      // Only add subcategories, not main categories
       if (product.subcategory && product.subcategory.trim() !== '') {
         uniqueCategories.add(product.subcategory)
       }
@@ -202,13 +285,17 @@ const Printing = () => {
           const uniqueCategories = extractCategories(response.data)
           setCategories(uniqueCategories)
         } else {
-          setProducts([])
-          setCategories(['All Products'])
+          // Use sample data if API fails
+          setProducts(samplePrintingProducts)
+          const uniqueCategories = extractCategories(samplePrintingProducts)
+          setCategories(uniqueCategories)
         }
       } catch (error) {
         console.error('Error fetching printing products:', error)
-        setProducts([])
-        setCategories(['All Products'])
+        // Use sample data on error
+        setProducts(samplePrintingProducts)
+        const uniqueCategories = extractCategories(samplePrintingProducts)
+        setCategories(uniqueCategories)
       } finally {
         setLoading(false)
       }
@@ -216,6 +303,19 @@ const Printing = () => {
 
     fetchProducts()
   }, [])
+
+  // Handle WhatsApp click
+  const handleWhatsAppClick = () => {
+    const phoneNumber = '919880444189';
+    const message = 'Hello! I am interested in your printing services. Can you provide more information?';
+    const whatsappUrl = `https://wa.me/${phoneNumber}?text=${encodeURIComponent(message)}`;
+    window.open(whatsappUrl, '_blank');
+  }
+
+  // Handle phone call
+  const handleCallClick = () => {
+    window.location.href = 'tel:+919880444189';
+  }
 
   const filteredProducts = products.filter(product => {
     const matchesCategory = selectedCategory === 'All Products' || 
@@ -227,253 +327,294 @@ const Printing = () => {
 
   return (
     <div className="min-h-screen bg-gray-50">
-     
-<div className="max-w-full mx-auto px-2 py-6">
-  <div className="flex flex-col lg:flex-row gap-4">
-    {/* Mobile Filter Toggle */}
-    <div className="lg:hidden mb-4">
-      <button 
-        onClick={() => setShowFilters(!showFilters)}
-        className="w-full bg-blue-600 text-white py-2 px-4 rounded-lg font-medium flex items-center justify-center gap-2"
-      >
-        <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 4a1 1 0 011-1h16a1 1 0 011 1v2.586a1 1 0 01-.293.707l-6.414 6.414a1 1 0 00-.293.707V17l-4 4v-6.586a1 1 0 00-.293-.707L3.293 7.707A1 1 0 013 7V4z" />
-        </svg>
-        Filters
-      </button>
-    </div>
-    
-    {/* Sidebar */}
-    <div className={`w-full lg:w-72 flex-shrink-0 ${showFilters ? 'block' : 'hidden lg:block'}`}>
-      {/* Categories */}
-      <div className="bg-white rounded-lg shadow-sm p-4 mb-6">
-        <h3 className="font-semibold text-gray-800 mb-4">Categories</h3>
-        <div className="space-y-2">
-          {categories.map((category) => (
-            <div key={category} className="flex items-center">
-              <input
-                type="radio"
-                id={category}
-                name="category"
-                checked={selectedCategory === category}
-                onChange={() => setSelectedCategory(category)}
-                className="h-4 w-4 text-purple-600 focus:ring-purple-500 border-gray-300"
-              />
-              <label htmlFor={category} className="ml-2 text-sm text-gray-700 cursor-pointer">
-                {category}
-              </label>
-            </div>
-          ))}
-        </div>
-      </div>
-
-      {/* Service Type Filter */}
-      <div className="bg-white rounded-lg shadow-sm p-4 mb-6">
-        <h3 className="font-semibold text-gray-800 mb-4">Service Type</h3>
-        <div className="space-y-2">
-          {['Design Only', 'Print Only', 'Design + Print', 'Rush Service'].map((type) => (
-            <div key={type} className="flex items-center">
-              <input
-                type="checkbox"
-                id={type}
-                className="h-4 w-4 text-purple-600 focus:ring-purple-500 border-gray-300 rounded"
-              />
-              <label htmlFor={type} className="ml-2 text-sm text-gray-700 cursor-pointer">
-                {type}
-              </label>
-            </div>
-          ))}
-        </div>
-      </div>
-
-      {/* Delivery Time Filter */}
-      <div className="bg-white rounded-lg shadow-sm p-4 mb-6">
-        <h3 className="font-semibold text-gray-800 mb-4">Delivery Time</h3>
-        <div className="space-y-2">
-          {['Same Day', '1-2 days', '3-5 days', '1 week', '2+ weeks'].map((delivery) => (
-            <div key={delivery} className="flex items-center">
-              <input
-                type="checkbox"
-                id={delivery}
-                className="h-4 w-4 text-purple-600 focus:ring-purple-500 border-gray-300 rounded"
-              />
-              <label htmlFor={delivery} className="ml-2 text-sm text-gray-700 cursor-pointer">
-                {delivery}
-              </label>
-            </div>
-          ))}
-        </div>
-      </div>
-
-      {/* Price Range */}
-      <div className="bg-white rounded-lg shadow-sm p-4">
-        <h3 className="font-semibold text-gray-800 mb-4">Price Range</h3>
-        <div className="space-y-4">
-          <div className="flex items-center justify-between text-sm text-gray-600">
-            <span>₹ {priceRange[0]}</span>
-            <span>₹ {priceRange[1]}</span>
-          </div>
-          <div className="relative">
-            <input
-              type="range"
-              min="99"
-              max="25000"
-              value={priceRange[1]}
-              onChange={(e) => setPriceRange([priceRange[0], parseInt(e.target.value)])}
-              className="w-full h-2 bg-gray-200 rounded-lg appearance-none cursor-pointer slider"
-            />
+      {/* Hero Section */}
+      <div className="bg-gradient-to-r from-blue-600 to-purple-700 text-white py-16">
+        <div className="max-w-7xl mx-auto px-4 text-center">
+          <h1 className="text-5xl font-bold mb-6 animate-fade-in-up">
+            Professional Printing Services
+          </h1>
+          <p className="text-xl mb-8 animate-fade-in-up animation-delay-200">
+            High-quality printing solutions for all your business needs
+          </p>
+          <div className="flex flex-col sm:flex-row justify-center gap-4 animate-fade-in-up animation-delay-400">
+            <button 
+              onClick={handleWhatsAppClick}
+              className="bg-green-500 hover:bg-green-600 text-white px-8 py-3 rounded-lg font-semibold transition-all duration-300 transform hover:scale-105 flex items-center justify-center gap-2"
+            >
+              <span>💬</span>
+              WhatsApp Now
+            </button>
+            <button 
+              onClick={handleCallClick}
+              className="bg-white text-blue-600 hover:bg-gray-100 px-8 py-3 rounded-lg font-semibold transition-all duration-300 transform hover:scale-105 flex items-center justify-center gap-2"
+            >
+              <span>📞</span>
+              Call 9880444189
+            </button>
           </div>
         </div>
       </div>
-    </div>
 
-    {/* Main Content */}
-    <div className="flex-1">
-      {/* Category Tabs - Show only subcategories */}
-      <div className="flex space-x-1 mb-6 bg-gray-100 p-1 rounded-lg overflow-x-auto">
-        {categories.slice(0, 6).map((tab) => (
-          <button
-            key={tab}
-            onClick={() => setSelectedCategory(tab)}
-            className={`flex-shrink-0 px-4 py-2 text-sm font-medium rounded-md transition-colors ${
-              selectedCategory === tab
-                ? 'bg-white text-gray-900 shadow-sm'
-                : 'text-gray-600 hover:text-gray-900'
-            }`}
-          >
-            <div className="flex items-center justify-center space-x-2">
-              <div className="w-6 h-6 bg-purple-300 rounded flex items-center justify-center">
-                <div className="w-3 h-3 bg-purple-600 rounded"></div>
+      {/* Main Content */}
+      <div className="max-w-full mx-auto px-2 py-6">
+        <div className="flex flex-col lg:flex-row gap-4">
+          {/* Mobile Filter Toggle */}
+          <div className="lg:hidden mb-4">
+            <button 
+              onClick={() => setShowFilters(!showFilters)}
+              className="w-full bg-blue-600 text-white py-2 px-4 rounded-lg font-medium flex items-center justify-center gap-2"
+            >
+              <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 4a1 1 0 011-1h16a1 1 0 011 1v2.586a1 1 0 01-.293.707l-6.414 6.414a1 1 0 00-.293.707V17l-4 4v-6.586a1 1 0 00-.293-.707L3.293 7.707A1 1 0 013 7V4z" />
+              </svg>
+              Filters
+            </button>
+          </div>
+          
+          {/* Sidebar */}
+          <div className={`w-full lg:w-72 flex-shrink-0 ${showFilters ? 'block' : 'hidden lg:block'}`}>
+            {/* Search Bar */}
+            <div className="bg-white rounded-lg shadow-sm p-4 mb-6">
+              <div className="relative">
+                <input
+                  type="text"
+                  placeholder="Search printing services..."
+                  value={searchTerm}
+                  onChange={(e) => setSearchTerm(e.target.value)}
+                  className="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                />
+                <svg className="absolute left-3 top-2.5 h-5 w-5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+                </svg>
               </div>
-              <span>{tab}</span>
             </div>
-          </button>
-        ))}
-      </div>
 
-      {/* Results Header */}
-      <div className="flex items-center justify-between mb-6">
-        <h2 className="text-2xl font-bold text-gray-900">
-          {selectedCategory === 'All Products' ? 'All Printing Services' : selectedCategory}
-        </h2>
-        <p className="text-gray-600">{filteredProducts.length} products found</p>
-      </div>
-
-      {/* Products Grid */}
-      {loading ? (
-        <div className="flex justify-center items-center py-12">
-          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-orange-500"></div>
-        </div>
-      ) : (
-        <>
-          {/* Products Grid या Empty State */}
-          {filteredProducts.length > 0 ? (
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 2xl:grid-cols-6 gap-4">
-              {filteredProducts.map((product) => (
-                <div key={product._id} className="bg-white rounded-lg shadow-sm overflow-hidden hover:shadow-md transition-shadow group">
-                  <div className="relative">
-                    <img
-                      src={product.image || 'https://via.placeholder.com/400x300?text=No+Image'}
-                      alt={product.name}
-                      className="w-full h-40 object-cover group-hover:scale-105 transition-transform duration-300 cursor-pointer"
-                      onClick={() => navigate(`/product/${product._id}`)}
+            {/* Categories */}
+            <div className="bg-white rounded-lg shadow-sm p-4 mb-6">
+              <h3 className="font-semibold text-gray-800 mb-4">Categories</h3>
+              <div className="space-y-2">
+                {categories.map((category) => (
+                  <div key={category} className="flex items-center">
+                    <input
+                      type="radio"
+                      id={category}
+                      name="category"
+                      checked={selectedCategory === category}
+                      onChange={() => setSelectedCategory(category)}
+                      className="h-4 w-4 text-purple-600 focus:ring-purple-500 border-gray-300"
                     />
-                    {product.isNew && (
-                      <span className="absolute top-2 left-2 bg-purple-600 text-white text-xs px-2 py-1 rounded">
-                        New!
-                      </span>
-                    )}
-                    {product.discount > 0 && (
-                      <span className="absolute top-2 right-2 bg-red-500 text-white text-xs px-2 py-1 rounded">
-                        Sale
-                      </span>
-                    )}
+                    <label htmlFor={category} className="ml-2 text-sm text-gray-700 cursor-pointer">
+                      {category}
+                    </label>
                   </div>
-                  <div className="p-4">
-                    <h3 className="font-medium text-gray-900 mb-2 line-clamp-2">{product.name}</h3>
-                    
-                    {/* Rating */}
-                    <div className="flex items-center mb-2">
-                      <div className="flex items-center">
-                        {[...Array(5)].map((_, i) => (
-                          <svg key={i} className={`w-4 h-4 ${i < Math.floor(product.rating) ? 'text-yellow-400' : 'text-gray-300'}`} fill="currentColor" viewBox="0 0 20 20">
-                            <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z" />
-                          </svg>
-                        ))}
-                      </div>
-                      <span className="text-sm text-gray-500 ml-1">({product.reviews})</span>
-                    </div>
+                ))}
+              </div>
+            </div>
 
-                    {/* Price */}
-                    <div className="flex items-center justify-between mb-3">
-                      <div className="flex items-center space-x-2">
-                        <span className="text-lg font-semibold text-gray-900">₹ {product.price}</span>
-                        {product.originalPrice && (
-                          <span className="text-sm text-gray-400 line-through">₹ {product.originalPrice}</span>
-                        )}
-                      </div>
-                      <div className="flex items-center text-green-600 text-sm">
-                        <svg className="w-4 h-4 mr-1" fill="currentColor" viewBox="0 0 20 20">
-                          <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm1-12a1 1 0 10-2 0v4a1 1 0 00.293.707l2.828 2.829a1 1 0 101.415-1.415L11 9.586V6z" clipRule="evenodd" />
-                        </svg>
-                        {product.deliveryTime}
-                      </div>
-                    </div>
-
-                    {/* Action Buttons */}
-                    <div className="flex space-x-2">
-                      <button 
-                        onClick={() => addToCart({...product, id: product._id})}
-                        className="flex-1 bg-orange-500 text-white py-2 px-4 rounded-lg font-medium hover:bg-orange-600 transition-colors flex items-center justify-center gap-2"
-                      >
-                        <svg className="w-4 h-4 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 3h2l.4 2M7 13h10l4-8H5.4m0 0L7 13m0 0l-2.5 5M7 13l2.5 5m6-5v6a2 2 0 01-2 2H9a2 2 0 01-2-2v-6m8 0V9a2 2 0 00-2-2H9a2 2 0 00-2 2v4.01" />
-                        </svg>
-                        <span className="whitespace-nowrap">Add to Cart</span>
-                      </button>
-                      <button 
-                        onClick={() => navigate(`/product/${product._id}`)}
-                        className="px-3 py-2 border border-gray-300 rounded-lg hover:bg-gray-50 transition-colors"
-                        aria-label="Quick view product"
-                      >
-                        <svg className="w-5 h-5 text-gray-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
-                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
-                        </svg>
-                      </button>
-                    </div>
+            {/* Service Type Filter */}
+            <div className="bg-white rounded-lg shadow-sm p-4 mb-6">
+              <h3 className="font-semibold text-gray-800 mb-4">Service Type</h3>
+              <div className="space-y-2">
+                {['Design Only', 'Print Only', 'Design + Print', 'Rush Service'].map((type) => (
+                  <div key={type} className="flex items-center">
+                    <input
+                      type="checkbox"
+                      id={type}
+                      className="h-4 w-4 text-purple-600 focus:ring-purple-500 border-gray-300 rounded"
+                    />
+                    <label htmlFor={type} className="ml-2 text-sm text-gray-700 cursor-pointer">
+                      {type}
+                    </label>
                   </div>
+                ))}
+              </div>
+            </div>
+
+            {/* Delivery Time Filter */}
+            <div className="bg-white rounded-lg shadow-sm p-4 mb-6">
+              <h3 className="font-semibold text-gray-800 mb-4">Delivery Time</h3>
+              <div className="space-y-2">
+                {['Same Day', '1-2 days', '3-5 days', '1 week', '2+ weeks'].map((delivery) => (
+                  <div key={delivery} className="flex items-center">
+                    <input
+                      type="checkbox"
+                      id={delivery}
+                      className="h-4 w-4 text-purple-600 focus:ring-purple-500 border-gray-300 rounded"
+                    />
+                    <label htmlFor={delivery} className="ml-2 text-sm text-gray-700 cursor-pointer">
+                      {delivery}
+                    </label>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            {/* Price Range */}
+            <div className="bg-white rounded-lg shadow-sm p-4">
+              <h3 className="font-semibold text-gray-800 mb-4">Price Range</h3>
+              <div className="space-y-4">
+                <div className="flex items-center justify-between text-sm text-gray-600">
+                  <span>₹ {priceRange[0]}</span>
+                  <span>₹ {priceRange[1]}</span>
                 </div>
+                <div className="relative">
+                  <input
+                    type="range"
+                    min="99"
+                    max="25000"
+                    value={priceRange[1]}
+                    onChange={(e) => setPriceRange([priceRange[0], parseInt(e.target.value)])}
+                    className="w-full h-2 bg-gray-200 rounded-lg appearance-none cursor-pointer slider"
+                  />
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {/* Main Content */}
+          <div className="flex-1">
+            {/* Category Tabs */}
+            <div className="flex space-x-1 mb-6 bg-gray-100 p-1 rounded-lg overflow-x-auto">
+              {categories.slice(0, 6).map((tab) => (
+                <button
+                  key={tab}
+                  onClick={() => setSelectedCategory(tab)}
+                  className={`flex-shrink-0 px-4 py-2 text-sm font-medium rounded-md transition-colors ${
+                    selectedCategory === tab
+                      ? 'bg-white text-gray-900 shadow-sm'
+                      : 'text-gray-600 hover:text-gray-900'
+                  }`}
+                >
+                  <div className="flex items-center justify-center space-x-2">
+                    <div className="w-6 h-6 bg-purple-300 rounded flex items-center justify-center">
+                      <div className="w-3 h-3 bg-purple-600 rounded"></div>
+                    </div>
+                    <span>{tab}</span>
+                  </div>
+                </button>
               ))}
             </div>
-          ) : (
-            <div className="text-center py-12">
-              <svg className="w-16 h-16 text-gray-400 mx-auto mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9.172 16.172a4 4 0 015.656 0M9 12h6m-6-4h6m2 5.291A7.962 7.962 0 0112 15c-2.34 0-4.29-1.009-5.824-2.562M15 6.306a7.962 7.962 0 00-6 0m6 0V5a2 2 0 00-2-2H9a2 2 0 00-2 2v1.306m8 0V7a2 2 0 012 2v10a2 2 0 01-2 2H7a2 2 0 01-2-2V9a2 2 0 012-2h8a2 2 0 012-2z" />
-              </svg>
-              <h3 className="text-lg font-medium text-gray-900 mb-2">No products found</h3>
-              <p className="text-gray-600">Try adjusting your search or filter criteria</p>
+
+            {/* Results Header */}
+            <div className="flex items-center justify-between mb-6">
+              <h2 className="text-2xl font-bold text-gray-900">
+                {selectedCategory === 'All Products' ? 'All Printing Services' : selectedCategory}
+              </h2>
+              <p className="text-gray-600">{filteredProducts.length} products found</p>
             </div>
-          )}
-        </>
-      )}
-    </div>
-    
-    {/* Mobile Filter Toggle State */}
-    <div className="lg:hidden">
-      {showFilters && (
-        <button 
-          onClick={() => setShowFilters(false)}
-          className="fixed top-4 right-4 z-50 bg-gray-800 text-white p-2 rounded-full shadow-lg"
-        >
-          <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
-          </svg>
-        </button>
-      )}
-    </div>
-  </div>
-</div>
+
+            {/* Products Grid */}
+            {loading ? (
+              <div className="flex justify-center items-center py-12">
+                <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-orange-500"></div>
+              </div>
+            ) : (
+              <>
+                {filteredProducts.length > 0 ? (
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+                    {filteredProducts.map((product, index) => (
+                      <div 
+                        key={product._id} 
+                        className="bg-white rounded-lg shadow-sm overflow-hidden hover:shadow-xl transition-all duration-300 group animate-fade-in-up"
+                        style={{animationDelay: `${index * 100}ms`}}
+                      >
+                        <div className="relative">
+                          <img
+                            src={product.image}
+                            alt={product.name}
+                            className="w-full h-48 object-cover group-hover:scale-110 transition-transform duration-300 cursor-pointer"
+                            onClick={() => navigate(`/product/${product._id}`, { state: { product } })}
+                          />
+                          {product.isNew && (
+                            <span className="absolute top-2 left-2 bg-purple-600 text-white text-xs px-2 py-1 rounded">
+                              New!
+                            </span>
+                          )}
+                          {product.discount > 0 && (
+                            <span className="absolute top-2 right-2 bg-red-500 text-white text-xs px-2 py-1 rounded">
+                              {product.discount}% OFF
+                            </span>
+                          )}
+                        </div>
+                        <div className="p-4">
+                          <h3 
+                            className="font-semibold text-gray-900 mb-2 line-clamp-2 cursor-pointer hover:text-blue-600 transition-colors"
+                            onClick={() => navigate(`/product/${product._id}`, { state: { product } })}
+                          >
+                            {product.name}
+                          </h3>
+                          
+                          <p className="text-gray-600 text-sm mb-3 line-clamp-2">{product.description}</p>
+
+                          {/* Rating */}
+                          <div className="flex items-center mb-3">
+                            <div className="flex items-center">
+                              {[...Array(5)].map((_, i) => (
+                                <svg key={i} className={`w-4 h-4 ${i < Math.floor(product.rating) ? 'text-yellow-400' : 'text-gray-300'}`} fill="currentColor" viewBox="0 0 20 20">
+                                  <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z" />
+                                </svg>
+                              ))}
+                            </div>
+                            <span className="text-sm text-gray-500 ml-1">({product.reviews})</span>
+                          </div>
+
+                          {/* Price */}
+                          <div className="flex items-center justify-between mb-4">
+                            <div className="flex items-center space-x-2">
+                              <span className="text-lg font-bold text-gray-900">₹ {product.price}</span>
+                              {product.originalPrice && (
+                                <span className="text-sm text-gray-400 line-through">₹ {product.originalPrice}</span>
+                              )}
+                            </div>
+                            <div className="flex items-center text-green-600 text-sm">
+                              <svg className="w-4 h-4 mr-1" fill="currentColor" viewBox="0 0 20 20">
+                                <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm1-12a1 1 0 10-2 0v4a1 1 0 00.293.707l2.828 2.829a1 1 0 101.415-1.415L11 9.586V6z" clipRule="evenodd" />
+                              </svg>
+                              {product.deliveryTime}
+                            </div>
+                          </div>
+
+                          {/* Action Buttons */}
+                          <div className="flex space-x-2">
+                            <button 
+                              onClick={() => addToCart({...product, id: product._id})}
+                              className="flex-1 bg-orange-500 hover:bg-orange-600 text-white py-2 px-4 rounded-lg font-medium transition-all duration-300 transform hover:scale-105 flex items-center justify-center gap-2"
+                            >
+                              <svg className="w-4 h-4 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 3h2l.4 2M7 13h10l4-8H5.4m0 0L7 13m0 0l-2.5 5M7 13l2.5 5m6-5v6a2 2 0 01-2 2H9a2 2 0 01-2-2v-6m8 0V9a2 2 0 00-2-2H9a2 2 0 00-2 2v4.01" />
+                              </svg>
+                              <span className="whitespace-nowrap">Add to Cart</span>
+                            </button>
+                            <button 
+                              onClick={() => navigate(`/product/${product._id}`, { state: { product } })}
+                              className="px-4 py-2 border border-gray-300 rounded-lg hover:bg-gray-50 transition-colors flex items-center justify-center"
+                              aria-label="Quick view product"
+                            >
+                              <svg className="w-5 h-5 text-gray-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
+                              </svg>
+                            </button>
+                          </div>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                ) : (
+                  <div className="text-center py-12">
+                    <svg className="w-16 h-16 text-gray-400 mx-auto mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9.172 16.172a4 4 0 015.656 0M9 12h6m-6-4h6m2 5.291A7.962 7.962 0 0112 15c-2.34 0-4.29-1.009-5.824-2.562M15 6.306a7.962 7.962 0 00-6 0m6 0V5a2 2 0 00-2-2H9a2 2 0 00-2 2v1.306m8 0V7a2 2 0 012 2v10a2 2 0 01-2 2H7a2 2 0 01-2-2V9a2 2 0 012-2h8a2 2 0 012-2z" />
+                    </svg>
+                    <h3 className="text-lg font-medium text-gray-900 mb-2">No products found</h3>
+                    <p className="text-gray-600">Try adjusting your search or filter criteria</p>
+                  </div>
+                )}
+              </>
+            )}
+          </div>
+        </div>
+      </div>
+
       {/* Printing Process Showcase Section */}
       <div className="bg-gradient-to-br from-purple-50 to-indigo-100 py-16">
         <div className="max-w-7xl mx-auto px-4">
@@ -625,118 +766,6 @@ const Printing = () => {
         </div>
       </div>
 
-      {/* Printing Samples Gallery */}
-      <div className="bg-gradient-to-r from-gray-50 to-gray-100 py-16">
-        <div className="max-w-7xl mx-auto px-4">
-          <div className="text-center mb-12">
-            <h2 className="text-4xl font-bold text-gray-900 mb-4 animate-fade-in-up">
-              Our Work Samples
-            </h2>
-            <p className="text-xl text-gray-600 animate-fade-in-up animation-delay-200">
-              Our Recent Printing Work Samples
-            </p>
-          </div>
-
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-            {[
-              'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?ixlib=rb-4.0.3&auto=format&fit=crop&w=300&q=80',
-              'https://images.unsplash.com/photo-1586953208448-b95a79798f07?ixlib=rb-4.0.3&auto=format&fit=crop&w=300&q=80',
-              'https://images.unsplash.com/photo-1611224923853-80b023f02d71?ixlib=rb-4.0.3&auto=format&fit=crop&w=300&q=80',
-              'https://images.unsplash.com/photo-1434030216411-0b793f4b4173?ixlib=rb-4.0.3&auto=format&fit=crop&w=300&q=80',
-              'https://images.unsplash.com/photo-1541701494587-cb58502866ab?ixlib=rb-4.0.3&auto=format&fit=crop&w=300&q=80',
-              'https://images.unsplash.com/photo-1558618666-fcd25c85cd64?ixlib=rb-4.0.3&auto=format&fit=crop&w=300&q=80',
-              'https://images.unsplash.com/photo-1560472354-b33ff0c44a43?ixlib=rb-4.0.3&auto=format&fit=crop&w=300&q=80',
-              'https://images.unsplash.com/photo-1594736797933-d0401ba2fe65?ixlib=rb-4.0.3&auto=format&fit=crop&w=300&q=80'
-            ].map((image, index) => (
-              <div key={index} className={`group cursor-pointer animate-slide-up animation-delay-${(index + 1) * 100}`}>
-                <div className="relative overflow-hidden rounded-lg shadow-lg group-hover:shadow-2xl transition-all duration-500">
-                  <img 
-                    src={image} 
-                    alt={`Printing Sample ${index + 1}`}
-                    className="w-full h-48 object-cover group-hover:scale-110 transition-transform duration-500"
-                  />
-                  <div className="absolute inset-0 bg-gradient-to-t from-black/50 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300">
-                    <div className="absolute bottom-4 left-4 text-white">
-                      <p className="text-sm font-medium">Sample {index + 1}</p>
-                    </div>
-                  </div>
-                  <div className="absolute top-2 right-2 opacity-0 group-hover:opacity-100 transition-opacity duration-300">
-                    <div className="w-8 h-8 bg-white/20 backdrop-blur-sm rounded-full flex items-center justify-center animate-pulse">
-                      <svg className="w-4 h-4 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
-                      </svg>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
-      </div>
-
-      {/* Customer Testimonials */}
-      <div className="bg-white py-16">
-        <div className="max-w-7xl mx-auto px-4">
-          <div className="text-center mb-12">
-            <h2 className="text-4xl font-bold text-gray-900 mb-4 animate-fade-in-up">
-              Customer Reviews
-            </h2>
-            <p className="text-xl text-gray-600 animate-fade-in-up animation-delay-200">
-              What Our Customers Say About Us
-            </p>
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
-            {[
-              {
-                 name: 'Rahul Sharma',
-                 business: 'Digital Marketing Agency',
-                 review: 'Excellent quality and fast service. All our business cards came out perfect.',
-                 rating: 5,
-                 image: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?ixlib=rb-4.0.3&auto=format&fit=crop&w=100&q=80'
-               },
-               {
-                 name: 'Priya Gupta',
-                 business: 'Event Management',
-                 review: 'The wedding invitation cards quality was amazing. All guests praised them.',
-                 rating: 5,
-                 image: 'https://images.unsplash.com/photo-1494790108755-2616c9c0e8d3?ixlib=rb-4.0.3&auto=format&fit=crop&w=100&q=80'
-               },
-               {
-                 name: 'Amit Kumar',
-                 business: 'Restaurant Owner',
-                 review: 'Menu cards and posters printing was very professional. Rates are reasonable too.',
-                 rating: 5,
-                 image: 'https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?ixlib=rb-4.0.3&auto=format&fit=crop&w=100&q=80'
-               }
-            ].map((testimonial, index) => (
-              <div key={index} className={`bg-gradient-to-br from-purple-50 to-indigo-50 rounded-2xl p-6 shadow-lg hover:shadow-2xl transition-all duration-500 group animate-slide-up animation-delay-${(index + 1) * 200}`}>
-                <div className="flex items-center mb-4">
-                  <img 
-                    src={testimonial.image} 
-                    alt={testimonial.name}
-                    className="w-12 h-12 rounded-full object-cover mr-4 group-hover:scale-110 transition-transform duration-300"
-                  />
-                  <div>
-                    <h4 className="font-semibold text-gray-800">{testimonial.name}</h4>
-                    <p className="text-sm text-gray-600">{testimonial.business}</p>
-                  </div>
-                </div>
-                <div className="flex mb-3">
-                  {[...Array(testimonial.rating)].map((_, i) => (
-                    <svg key={i} className="w-5 h-5 text-yellow-400 animate-pulse" style={{animationDelay: `${i * 100}ms`}} fill="currentColor" viewBox="0 0 20 20">
-                      <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z" />
-                    </svg>
-                  ))}
-                </div>
-                <p className="text-gray-700 italic">"{testimonial.review}"</p>
-              </div>
-            ))}
-          </div>
-        </div>
-      </div>
-
       {/* Call to Action Section */}
       <div className="bg-gradient-to-r from-purple-600 via-pink-600 to-indigo-600 py-16 relative overflow-hidden">
         <div className="absolute inset-0">
@@ -749,22 +778,30 @@ const Printing = () => {
           </div>
         </div>
         
-        <div className="container-responsive text-center relative z-10">
+        <div className="max-w-7xl mx-auto px-4 text-center relative z-10">
           <div className="animate-fade-in-up">
             <h2 className="text-5xl font-bold text-white mb-6">
-              Order Today!
+              Ready to Get Started?
             </h2>
             <p className="text-xl text-white/90 mb-8">
-              Professional Printing Services at Your Doorstep
+              Contact us today for the best printing solutions
             </p>
           </div>
           
           <div className="flex flex-col sm:flex-row justify-center items-center space-y-4 sm:space-y-0 sm:space-x-6 animate-slide-up animation-delay-300">
-            <button className="bg-white text-purple-600 px-8 py-4 rounded-full font-bold text-lg hover:bg-gray-100 transition-all duration-300 transform hover:scale-105 shadow-2xl animate-pulse">
-              📞 Call Now
+            <button 
+              onClick={handleCallClick}
+              className="bg-white text-purple-600 px-8 py-4 rounded-full font-bold text-lg hover:bg-gray-100 transition-all duration-300 transform hover:scale-105 shadow-2xl animate-pulse flex items-center gap-2"
+            >
+              <span>📞</span>
+              Call 9880444189
             </button>
-            <button className="bg-yellow-400 text-gray-800 px-8 py-4 rounded-full font-bold text-lg hover:bg-yellow-300 transition-all duration-300 transform hover:scale-105 shadow-2xl animate-bounce-slow">
-              💬 WhatsApp Message
+            <button 
+              onClick={handleWhatsAppClick}
+              className="bg-green-500 hover:bg-green-600 text-white px-8 py-4 rounded-full font-bold text-lg transition-all duration-300 transform hover:scale-105 shadow-2xl animate-bounce-slow flex items-center gap-2"
+            >
+              <span>💬</span>
+              WhatsApp Message
             </button>
           </div>
           

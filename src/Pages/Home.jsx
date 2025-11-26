@@ -1,14 +1,14 @@
 import React, { useState, useEffect } from "react";
 import { Link } from "react-router-dom";
 import { useCart } from '../context/CartContext';
-import { getAllProducts } from '../services/productService';
+import { db } from '../../firebase';
+import { collection, getDocs } from 'firebase/firestore';
 
 const Home = () => {
   const { addToCart } = useCart();
   const [products, setProducts] = useState([]);
   const [error, setError] = useState(null);
-  const [categories, setCategories] = useState([]);
-  const [subcategories, setSubcategories] = useState([]);
+  const [loading, setLoading] = useState(true);
   
   const images = [
     "https://trios.qa/wp-content/uploads/2024/10/Printing.jpeg",
@@ -17,24 +17,39 @@ const Home = () => {
     "https://descoonline.com/wp-content/uploads/2020/10/Same-Day-Printing-in-Dubai.jpg",
     "https://macedoniaprojects.co.zw/wp-content/uploads/2023/12/Digital-Printing-Services.jpg",
   ];
-   const [current, setCurrent] = useState(0);
+  const [current, setCurrent] = useState(0);
 
-  // Fetch real products from database
+  // Fetch real products from Firebase
   useEffect(() => {
     const fetchProducts = async () => {
       try {
-        const response = await getAllProducts();
-        console.log('Products response:', response); // Debug log
-        if (response && response.data) {
-          setProducts(response.data);
-        } else if (Array.isArray(response)) {
-          setProducts(response);
-        } else if (response && response.products) {
-          setProducts(response.products);
-        }
+        setLoading(true);
+        const productsCollectionRef = collection(db, 'products');
+        const querySnapshot = await getDocs(productsCollectionRef);
+        
+        const fetchedProducts = [];
+        querySnapshot.forEach((doc) => {
+          const productData = doc.data();
+          if (productData && productData.name) {
+            fetchedProducts.push({
+              ...productData,
+              id: doc.id,
+              price: Number(productData.price) || 0,
+              image: productData.image || productData.imageUrl || 
+                     (Array.isArray(productData.imageUrls) && productData.imageUrls.length > 0 ? 
+                      productData.imageUrls[0].url : 'https://placehold.co/400x300?text=No+Image')
+            });
+          }
+        });
+
+        console.log('Fetched products from Firebase:', fetchedProducts);
+        setProducts(fetchedProducts);
+        
       } catch (err) {
-        console.error('Error fetching products:', err);
+        console.error('Error fetching products from Firebase:', err);
         setError('Failed to load products. Please try again later.');
+      } finally {
+        setLoading(false);
       }
     };
 
@@ -54,6 +69,18 @@ const Home = () => {
 
   // If no featured products, use all products
   const displayProducts = featuredProducts.length > 0 ? featuredProducts : products;
+
+  // Loading state
+  if (loading) {
+    return (
+      <div className="min-h-screen bg-white flex items-center justify-center">
+        <div className="text-center">
+          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mx-auto mb-4"></div>
+          <p className="text-gray-600">Loading products...</p>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen bg-white relative overflow-hidden">
@@ -79,108 +106,107 @@ const Home = () => {
 
       {/* Hero Section */}
       <div className="relative w-full h-[70vh] sm:h-[75vh] md:h-[80vh] lg:h-[85vh] xl:h-[90vh] overflow-hidden">
-      {images.map((img, index) => (
-        <div
-          key={index}
-          className={`absolute inset-0 transition-opacity duration-1000 ${
-            index === current ? "opacity-100" : "opacity-0"
-          }`}
-        >
-          <img
-            src={img}
-            alt={`Slide ${index + 1}`}
-            className="w-full h-full object-cover"
-          />
-        </div>
-      ))}
+        {images.map((img, index) => (
+          <div
+            key={index}
+            className={`absolute inset-0 transition-opacity duration-1000 ${
+              index === current ? "opacity-100" : "opacity-0"
+            }`}
+          >
+            <img
+              src={img}
+              alt={`Slide ${index + 1}`}
+              className="w-full h-full object-cover"
+            />
+          </div>
+        ))}
 
-      {/* Welcome Text Overlay */}
-      <div className="absolute inset-0 flex flex-col items-center justify-center bg-black bg-opacity-40">
-        <div className="text-center text-white px-4 mb-6 sm:mb-8 lg:mb-10">
-          <h1 className="text-3xl sm:text-4xl md:text-5xl lg:text-6xl xl:text-7xl font-bold mb-3 sm:mb-4 lg:mb-6 animate-fade-in leading-tight">
-            Welcome to E-Mart
-          </h1>
-          <p className="text-lg sm:text-xl md:text-2xl lg:text-3xl xl:text-4xl font-medium animate-slide-up leading-relaxed">
-            A Small Attempt at Online Shopping with all
-          </p>
-        </div>
-        
-        {/* Product Boxes Overlay with Auto Scroll */}
-        <div className="container-responsive">
-          <div className="relative overflow-hidden mask-gradient">
-            <div className={`flex space-x-2 sm:space-x-3 md:space-x-4 lg:space-x-5 ${displayProducts.length > 6 ? 'animate-scroll-horizontal' : ''}`} style={{width: displayProducts.length > 6 ? '200%' : '100%'}}>
-              {/* First set of products */}
-              {displayProducts.length > 0 ? displayProducts.map((product, index) => (
-                <Link 
-                  to={`/${product.category === 'emart' ? 'e-market' : product.category === 'localmarket' ? 'local-market' : product.category === 'news' ? 'news-today' : product.category.toLowerCase()}`}
-                  key={`first-${product.id || product._id}`}
-                  className="bg-white bg-opacity-90 rounded-lg shadow-lg overflow-hidden border-2 border-yellow-400 hover:shadow-xl transition-all transform hover:scale-105 flex-shrink-0 w-28 sm:w-32 md:w-36 lg:w-40 xl:w-44 cursor-pointer"
-                >
-                  <img 
-                    src={product.imageUrl || product.image || 'data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMTUwIiBoZWlnaHQ9IjE1MCIgdmlld0JveD0iMCAwIDE1MCAxNTAiIGZpbGw9Im5vbmUiIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyI+CjxyZWN0IHdpZHRoPSIxNTAiIGhlaWdodD0iMTUwIiBmaWxsPSIjRjNGNEY2Ii8+Cjx0ZXh0IHg9Ijc1IiB5PSI3NSIgZm9udC1mYW1pbHk9IkFyaWFsIiBmb250LXNpemU9IjEyIiBmaWxsPSIjOUI5QjlCIiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBkeT0iLjNlbSI+Tm8gSW1hZ2U8L3RleHQ+Cjwvc3ZnPgo='} 
-                    alt={product.name} 
-                    className="w-full h-14 sm:h-16 md:h-20 lg:h-24 xl:h-28 object-cover"
-                    onError={(e) => {
-                      console.log('Image failed to load for product:', product.name, 'Image URL:', product.imageUrl || product.image);
-                      e.target.src = 'https://via.placeholder.com/150?text=Product+Image';
-                    }}
-                  />
-                  <div className="p-1 sm:p-2 lg:p-3">
-                    <h3 className="text-xs sm:text-sm lg:text-base font-semibold text-gray-800 truncate">{product.name}</h3>
-                    <p className="text-xs sm:text-sm text-gray-600 truncate">{product.category}</p>
+        {/* Welcome Text Overlay */}
+        <div className="absolute inset-0 flex flex-col items-center justify-center bg-black bg-opacity-40">
+          <div className="text-center text-white px-4 mb-6 sm:mb-8 lg:mb-10">
+            <h1 className="text-3xl sm:text-4xl md:text-5xl lg:text-6xl xl:text-7xl font-bold mb-3 sm:mb-4 lg:mb-6 animate-fade-in leading-tight">
+              Welcome to E-Mart
+            </h1>
+            <p className="text-lg sm:text-xl md:text-2xl lg:text-3xl xl:text-4xl font-medium animate-slide-up leading-relaxed">
+              A Small Attempt at Online Shopping with all
+            </p>
+          </div>
+          
+          {/* Product Boxes Overlay with Auto Scroll */}
+          <div className="container-responsive">
+            <div className="relative overflow-hidden mask-gradient">
+              <div className={`flex space-x-2 sm:space-x-3 md:space-x-4 lg:space-x-5 ${displayProducts.length > 6 ? 'animate-scroll-horizontal' : ''}`} style={{width: displayProducts.length > 6 ? '200%' : '100%'}}>
+                {/* First set of products */}
+                {displayProducts.length > 0 ? displayProducts.map((product, index) => (
+                  <Link 
+                    to={`/product/${product.id}`}
+                    key={`first-${product.id}`}
+                    className="bg-white bg-opacity-90 rounded-lg shadow-lg overflow-hidden border-2 border-yellow-400 hover:shadow-xl transition-all transform hover:scale-105 flex-shrink-0 w-28 sm:w-32 md:w-36 lg:w-40 xl:w-44 cursor-pointer"
+                  >
+                    <img 
+                      src={product.image} 
+                      alt={product.name} 
+                      className="w-full h-14 sm:h-16 md:h-20 lg:h-24 xl:h-28 object-cover"
+                      onError={(e) => {
+                        console.log('Image failed to load for product:', product.name, 'Image URL:', product.image);
+                        e.target.src = 'https://placehold.co/150x150?text=No+Image';
+                      }}
+                    />
+                    <div className="p-1 sm:p-2 lg:p-3">
+                      <h3 className="text-xs sm:text-sm lg:text-base font-semibold text-gray-800 truncate">{product.name}</h3>
+                      <p className="text-xs sm:text-sm text-gray-600 truncate">
+                        {typeof product.category === 'string' ? product.category : product.category?.name || 'Uncategorized'}
+                      </p>
+                    </div>
+                  </Link>
+                )) : (
+                  <div className="flex items-center justify-center w-full py-8">
+                    <p className="text-gray-500 text-center">No products available</p>
                   </div>
-                </Link>
-              )) : (
-                <div className="flex items-center justify-center w-full py-8">
-                  <p className="text-gray-500 text-center">No products available</p>
-                </div>
-              )}
-              
-              {/* Duplicate set for infinite scroll - only show if we have enough products */}
-              {displayProducts.length > 3 && displayProducts.map((product, index) => (
-                <Link 
-                  to={`/${product.category === 'emart' ? 'e-market' : product.category === 'localmarket' ? 'local-market' : product.category === 'news' ? 'news-today' : product.category.toLowerCase()}`}
-                  key={`second-${product.id || product._id}`}
-                  className="bg-white bg-opacity-90 rounded-lg shadow-lg overflow-hidden border-2 border-yellow-400 hover:shadow-xl transition-all transform hover:scale-105 flex-shrink-0 w-28 sm:w-32 md:w-36 lg:w-40 xl:w-44 cursor-pointer"
-                >
-                  <img 
-                    src={product.imageUrl || product.image || 'data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMTUwIiBoZWlnaHQ9IjE1MCIgdmlld0JveD0iMCAwIDE1MCAxNTAiIGZpbGw9Im5vbmUiIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyI+CjxyZWN0IHdpZHRoPSIxNTAiIGhlaWdodD0iMTUwIiBmaWxsPSIjRjNGNEY2Ii8+Cjx0ZXh0IHg9Ijc1IiB5PSI3NSIgZm9udC1mYW1pbHk9IkFyaWFsIiBmb250LXNpemU9IjEyIiBmaWxsPSIjOUI5QjlCIiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBkeT0iLjNlbSI+Tm8gSW1hZ2U8L3RleHQ+Cjwvc3ZnPgo='} 
-                    alt={product.name} 
-                    className="w-full h-14 sm:h-16 md:h-20 lg:h-24 xl:h-28 object-cover"
-                    onError={(e) => {
-                      console.log('Image failed to load for product (second set):', product.name, 'Image URL:', product.imageUrl || product.image);
-                      e.target.src = 'https://via.placeholder.com/150?text=Product+Image';
-                    }}
-                  />
-                  <div className="p-1 sm:p-2 lg:p-3">
-                    <h3 className="text-xs sm:text-sm lg:text-base font-semibold text-gray-800 truncate">{product.name}</h3>
-                    <p className="text-xs sm:text-sm text-gray-600 truncate">{product.category}</p>
-                  </div>
-                </Link>
-              ))}
+                )}
+                
+                {/* Duplicate set for infinite scroll - only show if we have enough products */}
+                {displayProducts.length > 3 && displayProducts.map((product, index) => (
+                  <Link 
+                    to={`/product/${product.id}`}
+                    key={`second-${product.id}`}
+                    className="bg-white bg-opacity-90 rounded-lg shadow-lg overflow-hidden border-2 border-yellow-400 hover:shadow-xl transition-all transform hover:scale-105 flex-shrink-0 w-28 sm:w-32 md:w-36 lg:w-40 xl:w-44 cursor-pointer"
+                  >
+                    <img 
+                      src={product.image} 
+                      alt={product.name} 
+                      className="w-full h-14 sm:h-16 md:h-20 lg:h-24 xl:h-28 object-cover"
+                      onError={(e) => {
+                        console.log('Image failed to load for product (second set):', product.name, 'Image URL:', product.image);
+                        e.target.src = 'https://placehold.co/150x150?text=No+Image';
+                      }}
+                    />
+                    <div className="p-1 sm:p-2 lg:p-3">
+                      <h3 className="text-xs sm:text-sm lg:text-base font-semibold text-gray-800 truncate">{product.name}</h3>
+                      <p className="text-xs sm:text-sm text-gray-600 truncate">
+                        {typeof product.category === 'string' ? product.category : product.category?.name || 'Uncategorized'}
+                      </p>
+                    </div>
+                  </Link>
+                ))}
+              </div>
             </div>
           </div>
         </div>
+
+        {/* Dots Indicator */}
+        <div className="absolute bottom-3 sm:bottom-4 md:bottom-6 lg:bottom-8 left-1/2 transform -translate-x-1/2 flex space-x-2">
+          {images.map((_, index) => (
+            <button
+              key={index}
+              className={`w-2 h-2 sm:w-3 sm:h-3 lg:w-4 lg:h-4 rounded-full transition-colors ${
+                index === current ? "bg-white" : "bg-gray-400"
+              }`}
+              onClick={() => setCurrent(index)}
+            ></button>
+          ))}
+        </div>
       </div>
-
-      {/* Dots Indicator */}
-      <div className="absolute bottom-3 sm:bottom-4 md:bottom-6 lg:bottom-8 left-1/2 transform -translate-x-1/2 flex space-x-2">
-        {images.map((_, index) => (
-          <button
-            key={index}
-            className={`w-2 h-2 sm:w-3 sm:h-3 lg:w-4 lg:h-4 rounded-full transition-colors ${
-              index === current ? "bg-white" : "bg-gray-400"
-            }`}
-            onClick={() => setCurrent(index)}
-          ></button>
-        ))}
-      </div>
-    </div>
-
-
-
-      {/* Custom Printing Banner Section */}
-      
 
       {/* Categories Section */}
       <div className="py-6 sm:py-8 md:py-10 lg:py-12 bg-gray-50">
@@ -278,8 +304,6 @@ const Home = () => {
           </div>
         </div>
       </div>
-
-      {/* Featured Products */}
 
       {/* Sub Category Section */}
       <div className="py-12 bg-white">
@@ -407,9 +431,6 @@ const Home = () => {
         </div>
       </div>
 
-      {/* Wall Decoratives Section */}
-     \
-
       {/* Complete Product Collection */}
       <div className="py-8 bg-white">
         <div className="container-responsive">
@@ -433,18 +454,20 @@ const Home = () => {
                 {/* Product Image */}
                 <div className="relative">
                   <img
-                    src={product.imageUrl || product.image || 'data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMTUwIiBoZWlnaHQ9IjE1MCIgdmlld0JveD0iMCAwIDE1MCAxNTAiIGZpbGw9Im5vbmUiIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyI+CjxyZWN0IHdpZHRoPSIxNTAiIGhlaWdodD0iMTUwIiBmaWxsPSIjRjNGNEY2Ii8+Cjx0ZXh0IHg9Ijc1IiB5PSI3NSIgZm9udC1mYW1pbHk9IkFyaWFsIiBmb250LXNpemU9IjEyIiBmaWxsPSIjOUI5QjlCIiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBkeT0iLjNlbSI+Tm8gSW1hZ2U8L3RleHQ+Cjwvc3ZnPgo='}
+                    src={product.image}
                     alt={product.name}
                     className="w-full h-32 sm:h-40 md:h-48 object-cover"
                     onError={(e) => {
-                      console.log('Image failed to load in featured section for product:', product.name, 'Image URL:', product.imageUrl || product.image);
-                      e.target.src = 'https://via.placeholder.com/150?text=Product+Image';
+                      console.log('Image failed to load in featured section for product:', product.name, 'Image URL:', product.image);
+                      e.target.src = 'https://placehold.co/400x300?text=No+Image';
                     }}
                   />
                   {/* Discount Badge */}
-                  <div className="absolute top-2 left-2 bg-orange-500 text-white px-2 py-1 rounded-md text-xs font-semibold">
-                    -15%
-                  </div>
+                  {product.discount && (
+                    <div className="absolute top-2 left-2 bg-orange-500 text-white px-2 py-1 rounded-md text-xs font-semibold">
+                      -{product.discount}%
+                    </div>
+                  )}
                   {/* Heart Icon */}
                   <div className="absolute top-2 right-2 w-8 h-8 bg-white rounded-full flex items-center justify-center shadow-md cursor-pointer hover:bg-gray-100 transition-colors">
                     <svg className="w-4 h-4 text-gray-400 hover:text-red-500 transition-colors" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -459,7 +482,7 @@ const Home = () => {
                     {product.name}
                   </h3>
                   <p className="text-xs text-gray-500 mb-2 hidden sm:block">
-                    {product.description}
+                    {product.description || 'No description available'}
                   </p>
                   
                   {/* Rating */}
@@ -471,20 +494,29 @@ const Home = () => {
                         </svg>
                       ))}
                     </div>
-                    <span className="text-xs text-gray-500 ml-1">4.3</span>
+                    <span className="text-xs text-gray-500 ml-1">{product.rating || '4.3'}</span>
                   </div>
                   
                   {/* Price */}
                   <div className="flex items-center justify-between mb-2 sm:mb-3">
                     <div className="flex flex-col sm:flex-row sm:items-center sm:space-x-1">
                       <span className="text-sm sm:text-lg font-bold text-gray-900">₹{product.price}</span>
-                    <span className="text-xs sm:text-sm text-gray-500 line-through">₹{product.price + 50}</span>
+                      {product.originalPrice && (
+                        <span className="text-xs sm:text-sm text-gray-500 line-through">₹{product.originalPrice}</span>
+                      )}
                     </div>
                   </div>
                   
                   {/* Add to Cart Button */}
                   <button 
-                    onClick={() => addToCart({...product, image: product.imageUrl})}
+                    onClick={(e) => {
+                      e.preventDefault();
+                      addToCart({
+                        ...product, 
+                        image: product.image,
+                        id: product.id
+                      });
+                    }}
                     className="w-full bg-orange-500 hover:bg-orange-600 text-white py-1.5 sm:py-2 px-2 sm:px-4 rounded-lg text-xs sm:text-sm font-medium transition-colors duration-200 flex items-center justify-center space-x-1"
                   >
                     <svg className="w-3 h-3 sm:w-4 sm:h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -516,25 +548,27 @@ const Home = () => {
           <div className="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-3 sm:gap-4 md:gap-6">
             {featuredProducts.map((product, index) => (
               <Link 
-                to={`/${product.category === 'emart' ? 'e-market' : product.category === 'localmarket' ? 'local-market' : product.category === 'news' ? 'news-today' : product.category.toLowerCase()}`}
+                to={`/product/${product.id}`}
                 key={product.id} 
                 className="bg-white rounded-xl shadow-lg overflow-hidden hover:shadow-xl transition-all duration-300 transform hover:scale-105"
               >
                 {/* Product Image */}
                 <div className="relative">
                   <img
-                    src={product.imageUrl || product.image || 'data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iNDAwIiBoZWlnaHQ9IjMwMCIgdmlld0JveD0iMCAwIDQwMCAzMDAiIGZpbGw9Im5vbmUiIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyI+CjxyZWN0IHdpZHRoPSI0MDAiIGhlaWdodD0iMzAwIiBmaWxsPSIjRjNGNEY2Ii8+Cjx0ZXh0IHg9IjIwMCIgeT0iMTUwIiBmb250LWZhbWlseT0iQXJpYWwiIGZvbnQtc2l6ZT0iMTYiIGZpbGw9IiM5QjlCOUIiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGR5PSIuM2VtIj5ObyBJbWFnZTwvdGV4dD4KPC9zdmc+Cg=='}
+                    src={product.image}
                     alt={product.name}
                     className="w-full h-32 sm:h-40 md:h-48 object-cover"
                     onError={(e) => {
-                      console.log('Product grid image failed to load:', product.name, 'Image URL:', product.imageUrl || product.image);
-                      e.target.src = 'data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iNDAwIiBoZWlnaHQ9IjMwMCIgdmlld0JveD0iMCAwIDQwMCAzMDAiIGZpbGw9Im5vbmUiIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyI+CjxyZWN0IHdpZHRoPSI0MDAiIGhlaWdodD0iMzAwIiBmaWxsPSIjRjNGNEY2Ii8+Cjx0ZXh0IHg9IjIwMCIgeT0iMTUwIiBmb250LWZhbWlseT0iQXJpYWwiIGZvbnQtc2l6ZT0iMTYiIGZpbGw9IiM5QjlCOUIiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGR5PSIuM2VtIj5ObyBJbWFnZTwvdGV4dD4KPC9zdmc+Cg==';
+                      console.log('Product grid image failed to load:', product.name, 'Image URL:', product.image);
+                      e.target.src = 'https://placehold.co/400x300?text=No+Image';
                     }}
                   />
                   {/* Discount Badge */}
-                  <div className="absolute top-2 left-2 bg-green-500 text-white px-2 py-1 rounded-md text-xs font-semibold">
-                    -25%
-                  </div>
+                  {product.discount && (
+                    <div className="absolute top-2 left-2 bg-green-500 text-white px-2 py-1 rounded-md text-xs font-semibold">
+                      -{product.discount}%
+                    </div>
+                  )}
                   {/* Heart Icon */}
                   <div className="absolute top-2 right-2 w-8 h-8 bg-white rounded-full flex items-center justify-center shadow-md cursor-pointer hover:bg-gray-100 transition-colors">
                     <svg className="w-4 h-4 text-gray-400 hover:text-red-500 transition-colors" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -549,7 +583,7 @@ const Home = () => {
                     {product.name}
                   </h3>
                   <p className="text-xs text-gray-500 mb-2 hidden sm:block">
-                    {product.description}
+                    {product.description || 'No description available'}
                   </p>
                   
                   {/* Rating */}
@@ -561,20 +595,29 @@ const Home = () => {
                         </svg>
                       ))}
                     </div>
-                    <span className="text-xs text-gray-500 ml-1">4.5</span>
+                    <span className="text-xs text-gray-500 ml-1">{product.rating || '4.5'}</span>
                   </div>
                   
                   {/* Price */}
                   <div className="flex items-center justify-between mb-2 sm:mb-3">
                     <div className="flex flex-col sm:flex-row sm:items-center sm:space-x-1">
                       <span className="text-sm sm:text-lg font-bold text-gray-900">₹{product.price}</span>
-                      <span className="text-xs sm:text-sm text-gray-500 line-through">₹{product.price + 100}</span>
+                      {product.originalPrice && (
+                        <span className="text-xs sm:text-sm text-gray-500 line-through">₹{product.originalPrice}</span>
+                      )}
                     </div>
                   </div>
                   
                   {/* Add to Cart Button */}
                   <button 
-                    onClick={() => addToCart({...product, image: product.imageUrl})}
+                    onClick={(e) => {
+                      e.preventDefault();
+                      addToCart({
+                        ...product, 
+                        image: product.image,
+                        id: product.id
+                      });
+                    }}
                     className="w-full bg-purple-600 hover:bg-purple-700 text-white py-1.5 sm:py-2 px-2 sm:px-4 rounded-lg text-xs sm:text-sm font-medium transition-colors duration-200 flex items-center justify-center space-x-1"
                   >
                     <svg className="w-3 h-3 sm:w-4 sm:h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -587,10 +630,10 @@ const Home = () => {
               </Link>
             ))}
           </div>
-
         </div>
       </div>
 
+      {/* Image Gallery Section */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4 p-6 max-w-6xl mx-auto">
         {/* Left big image with text overlay */}
         <div className="relative">
@@ -647,8 +690,7 @@ const Home = () => {
                   What Our Customers Say
                 </h2>
                 <p className="text-gray-600 text-lg">
-                  Real reviews from real customers who love our printing
-                  services
+                  Real reviews from real customers who love our printing services
                 </p>
               </div>
 
@@ -671,9 +713,7 @@ const Home = () => {
                       </div>
                     </div>
                     <p className="text-gray-700">
-                      "Excellent quality prints! The colors are vibrant and the
-                      delivery was super fast. Highly recommended for all
-                      printing needs."
+                      "Excellent quality prints! The colors are vibrant and the delivery was super fast. Highly recommended for all printing needs."
                     </p>
                   </div>
 
@@ -693,8 +733,7 @@ const Home = () => {
                       </div>
                     </div>
                     <p className="text-gray-700">
-                      "Amazing service! Got my wedding invitations printed here
-                      and they turned out perfect. Great customer support too."
+                      "Amazing service! Got my wedding invitations printed here and they turned out perfect. Great customer support too."
                     </p>
                   </div>
 
@@ -714,51 +753,7 @@ const Home = () => {
                       </div>
                     </div>
                     <p className="text-gray-700">
-                      "Best printing service in the city! Professional quality
-                      at affordable prices. Will definitely use again."
-                    </p>
-                  </div>
-
-                  {/* Review 4 */}
-                  <div className="bg-white p-6 rounded-xl shadow-lg mb-4 review-card">
-                    <div className="flex items-center mb-4">
-                      <img
-                        src="https://images.unsplash.com/photo-1438761681033-6461ffad8d80?w=50&h=50&fit=crop&crop=face"
-                        alt="Customer"
-                        className="w-12 h-12 rounded-full mr-4"
-                      />
-                      <div>
-                        <h4 className="font-semibold text-gray-900">
-                          Sneha Gupta
-                        </h4>
-                        <div className="flex text-yellow-400">★★★★★</div>
-                      </div>
-                    </div>
-                    <p className="text-gray-700">
-                      "Fantastic experience! The team is very helpful and the
-                      print quality is outstanding. Highly satisfied with the
-                      service."
-                    </p>
-                  </div>
-
-                  {/* Review 5 */}
-                  <div className="bg-white p-6 rounded-xl shadow-lg mb-4 review-card">
-                    <div className="flex items-center mb-4">
-                      <img
-                        src="https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=50&h=50&fit=crop&crop=face"
-                        alt="Customer"
-                        className="w-12 h-12 rounded-full mr-4"
-                      />
-                      <div>
-                        <h4 className="font-semibold text-gray-900">
-                          Vikash Singh
-                        </h4>
-                        <div className="flex text-yellow-400">★★★★★</div>
-                      </div>
-                    </div>
-                    <p className="text-gray-700">
-                      "Quick turnaround time and excellent quality. Got my
-                      business cards printed and they look amazing. Great job!"
+                      "Best printing service in the city! Professional quality at affordable prices. Will definitely use again."
                     </p>
                   </div>
                 </div>
@@ -767,86 +762,83 @@ const Home = () => {
           </div>
         </div>
       </div>
+
+      {/* Company Info Section */}
       <div className="content-section p-4 bg-gradient-to-br from-white to-purple-50 rounded-3xl shadow-xl mt-4 border border-gray-200">
-  {/* Heading */}
-  <h2 className="text-3xl font-extrabold text-purple-700 mb-4 text-center">
-    Welcome to <span className="text-orange-500">PrintCo</span> – India’s Trusted Online Printing Partner
-  </h2>
-  
-  {/* Intro */}
-  <p className="text-gray-700 text-lg leading-relaxed mb-4 text-center">
-    At <b>PrintCo</b>, we deliver <span className="text-purple-600 font-semibold">reliable, affordable, and premium-quality online printing</span> services for students, startups, corporates, and individuals across India.
-  </p>
-  <p className="text-gray-600 text-base mb-4 text-center">
-    From <b>business cards</b> to <b>books</b>, <b>posters</b>, <b>brochures</b>, and <b>custom marketing materials</b> – our user-friendly platform makes printing fast, easy, and stress-free with <span className="text-orange-500 font-medium">free Pan-India delivery</span> & <span className="text-purple-600 font-medium">bulk discounts</span>.
-  </p>
+        <h2 className="text-3xl font-extrabold text-purple-700 mb-4 text-center">
+          Welcome to <span className="text-orange-500">PrintCo</span> – India's Trusted Online Printing Partner
+        </h2>
+        
+        <p className="text-gray-700 text-lg leading-relaxed mb-4 text-center">
+          At <b>PrintCo</b>, we deliver <span className="text-purple-600 font-semibold">reliable, affordable, and premium-quality online printing</span> services for students, startups, corporates, and individuals across India.
+        </p>
+        <p className="text-gray-600 text-base mb-4 text-center">
+          From <b>business cards</b> to <b>books</b>, <b>posters</b>, <b>brochures</b>, and <b>custom marketing materials</b> – our user-friendly platform makes printing fast, easy, and stress-free with <span className="text-orange-500 font-medium">free Pan-India delivery</span> & <span className="text-purple-600 font-medium">bulk discounts</span>.
+        </p>
 
-  {/* Services */}
-  <div className="mb-6">
-    <h3 className="text-2xl font-semibold text-orange-600 mb-3 flex items-center gap-2">
-      📌 Our Most Popular Online Printing Services
-    </h3>
-    <ul className="grid grid-cols-1 md:grid-cols-2 gap-3 text-gray-700">
-      <li className="bg-white rounded-xl p-4 shadow hover:shadow-md transition">
-        <b>Document Printing</b> – Fast and affordable printing for assignments & business needs.
-      </li>
-      <li className="bg-white rounded-xl p-4 shadow hover:shadow-md transition">
-        <b>Book Printing</b> – Perfect for students, authors & institutions with multiple bindings.
-      </li>
-      <li className="bg-white rounded-xl p-4 shadow hover:shadow-md transition">
-        <b>Brochure Printing</b> – Eye-catching prints to promote your events or business.
-      </li>
-      <li className="bg-white rounded-xl p-4 shadow hover:shadow-md transition">
-        <b>Posters & Banners</b> – High-quality large-format prints for retail & academic needs.
-      </li>
-      <li className="bg-white rounded-xl p-4 shadow hover:shadow-md transition">
-        <b>Sticker Printing</b> – Vibrant stickers, perfect for branding & promotions.
-      </li>
-    </ul>
-  </div>
+        {/* Services */}
+        <div className="mb-6">
+          <h3 className="text-2xl font-semibold text-orange-600 mb-3 flex items-center gap-2">
+            📌 Our Most Popular Online Printing Services
+          </h3>
+          <ul className="grid grid-cols-1 md:grid-cols-2 gap-3 text-gray-700">
+            <li className="bg-white rounded-xl p-4 shadow hover:shadow-md transition">
+              <b>Document Printing</b> – Fast and affordable printing for assignments & business needs.
+            </li>
+            <li className="bg-white rounded-xl p-4 shadow hover:shadow-md transition">
+              <b>Book Printing</b> – Perfect for students, authors & institutions with multiple bindings.
+            </li>
+            <li className="bg-white rounded-xl p-4 shadow hover:shadow-md transition">
+              <b>Brochure Printing</b> – Eye-catching prints to promote your events or business.
+            </li>
+            <li className="bg-white rounded-xl p-4 shadow hover:shadow-md transition">
+              <b>Posters & Banners</b> – High-quality large-format prints for retail & academic needs.
+            </li>
+            <li className="bg-white rounded-xl p-4 shadow hover:shadow-md transition">
+              <b>Sticker Printing</b> – Vibrant stickers, perfect for branding & promotions.
+            </li>
+          </ul>
+        </div>
 
-  {/* Why Choose Us */}
-  <div className="mb-6">
-    <h3 className="text-2xl font-semibold text-green-700 mb-3">
-      💡 Why Choose PrintCo?
-    </h3>
-    <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-gray-700">
-      <p className="bg-gradient-to-r from-green-50 to-white rounded-lg p-3 shadow">✅ Pan-India Delivery across all major cities</p>
-      <p className="bg-gradient-to-r from-green-50 to-white rounded-lg p-3 shadow">✅ Affordable Pricing with premium quality</p>
-      <p className="bg-gradient-to-r from-green-50 to-white rounded-lg p-3 shadow">✅ User-Friendly Website – upload, preview & order easily</p>
-      <p className="bg-gradient-to-r from-green-50 to-white rounded-lg p-3 shadow">✅ Fast Turnaround – On-time delivery</p>
-      <p className="bg-gradient-to-r from-green-50 to-white rounded-lg p-3 shadow">✅ Bulk Order Discounts – Ideal for SMEs & startups</p>
-      <p className="bg-gradient-to-r from-green-50 to-white rounded-lg p-3 shadow">✅ High Print Quality – Vivid colors & durable materials</p>
-    </div>
-  </div>
+        {/* Why Choose Us */}
+        <div className="mb-6">
+          <h3 className="text-2xl font-semibold text-green-700 mb-3">
+            💡 Why Choose PrintCo?
+          </h3>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-gray-700">
+            <p className="bg-gradient-to-r from-green-50 to-white rounded-lg p-3 shadow">✅ Pan-India Delivery across all major cities</p>
+            <p className="bg-gradient-to-r from-green-50 to-white rounded-lg p-3 shadow">✅ Affordable Pricing with premium quality</p>
+            <p className="bg-gradient-to-r from-green-50 to-white rounded-lg p-3 shadow">✅ User-Friendly Website – upload, preview & order easily</p>
+            <p className="bg-gradient-to-r from-green-50 to-white rounded-lg p-3 shadow">✅ Fast Turnaround – On-time delivery</p>
+            <p className="bg-gradient-to-r from-green-50 to-white rounded-lg p-3 shadow">✅ Bulk Order Discounts – Ideal for SMEs & startups</p>
+            <p className="bg-gradient-to-r from-green-50 to-white rounded-lg p-3 shadow">✅ High Print Quality – Vivid colors & durable materials</p>
+          </div>
+        </div>
 
-  {/* Who We Serve */}
-  <div>
-    <h3 className="text-2xl font-semibold text-purple-600 mb-3">
-      👥 Who We Serve
-    </h3>
-    <ul className="grid grid-cols-1 md:grid-cols-2 gap-3 text-gray-700">
-      <li className="bg-blue-50 rounded-xl p-4 shadow">
-        <b>Students & Institutions</b> – Affordable project & dissertation printing.
-      </li>
-      <li className="bg-blue-50 rounded-xl p-4 shadow">
-        <b>Startups & Small Businesses</b> – Flyers, catalogs & pitch decks.
-      </li>
-      <li className="bg-blue-50 rounded-xl p-4 shadow">
-        <b>Event Planners & Agencies</b> – Marketing banners & invitations.
-      </li>
-      <li className="bg-blue-50 rounded-xl p-4 shadow">
-        <b>Authors & Publishers</b> – High-quality book printing with binding options.
-      </li>
-      <li className="bg-blue-50 rounded-xl p-4 shadow">
-        <b>Corporate Clients</b> – Reports, manuals & branded stationery.
-      </li>
-    </ul>
-  </div>
-</div>
-
-
-      {/* Custom CSS for animations - moved to index.css */}
+        {/* Who We Serve */}
+        <div>
+          <h3 className="text-2xl font-semibold text-purple-600 mb-3">
+            👥 Who We Serve
+          </h3>
+          <ul className="grid grid-cols-1 md:grid-cols-2 gap-3 text-gray-700">
+            <li className="bg-blue-50 rounded-xl p-4 shadow">
+              <b>Students & Institutions</b> – Affordable project & dissertation printing.
+            </li>
+            <li className="bg-blue-50 rounded-xl p-4 shadow">
+              <b>Startups & Small Businesses</b> – Flyers, catalogs & pitch decks.
+            </li>
+            <li className="bg-blue-50 rounded-xl p-4 shadow">
+              <b>Event Planners & Agencies</b> – Marketing banners & invitations.
+            </li>
+            <li className="bg-blue-50 rounded-xl p-4 shadow">
+              <b>Authors & Publishers</b> – High-quality book printing with binding options.
+            </li>
+            <li className="bg-blue-50 rounded-xl p-4 shadow">
+              <b>Corporate Clients</b> – Reports, manuals & branded stationery.
+            </li>
+          </ul>
+        </div>
+      </div>
     </div>
   );
 };
