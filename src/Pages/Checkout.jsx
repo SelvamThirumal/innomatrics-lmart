@@ -1,6 +1,10 @@
 import React, { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useCart } from "../context/CartContext";
+// 🆕 Firebase/Firestore Imports
+import { db } from '../../firebase'; // ⚠️ உங்கள் திட்டத்திற்கு ஏற்ப இந்த பாதையை மாற்றவும்
+import { collection, addDoc } from "firebase/firestore";
+// ❌ FIXED: Removed the erroneous import "maps_tool_import"
 
 const Checkout = () => {
   const navigate = useNavigate();
@@ -26,6 +30,8 @@ const Checkout = () => {
     customization: "",
     payment: ""
   });
+
+  const [fetchingLocation, setFetchingLocation] = useState(false); // State for location loading
 
   // Load Razorpay script
   useEffect(() => {
@@ -153,9 +159,9 @@ const Checkout = () => {
     setErrors({ form: "", customization: "", payment: "" });
   };
 
-  // Invoice Download
-  const downloadInvoice = () => {
-    const customizationText = checkoutItems.map(item => {
+  // ℹ️ Invoice download logic (kept for reference, should be moved to OrderSuccess.jsx)
+  const downloadInvoice = (invoiceData) => {
+    const customizationText = invoiceData.items.map(item => {
       let customText = "";
       if (item.selectedColor) customText += `Color: ${item.selectedColor}, `;
       if (item.selectedSize) customText += `Size: ${item.selectedSize}, `;
@@ -165,44 +171,91 @@ const Checkout = () => {
 
     const invoiceText =
       `----- INVOICE -----\n\n` +
-      `Customer: ${form.name}\n` +
-      `Email: ${form.email}\n` +
-      `Phone: ${form.phone}\n` +
-      `Address: ${form.address}, ${form.city} - ${form.pincode}\n\n` +
-      `---- ORDER ----\n` +
-      checkoutItems
+      `Order ID: ${invoiceData.orderId}\n` +
+      `Payment ID: ${invoiceData.paymentId}\n` +
+      `Status: ${invoiceData.status.toUpperCase()}\n\n` +
+      `Customer: ${invoiceData.customerInfo.name}\n` +
+      `Email: ${invoiceData.customerInfo.email}\n` +
+      `Phone: ${invoiceData.customerInfo.phone}\n` +
+      `Address: ${invoiceData.customerInfo.address}, ${invoiceData.customerInfo.city} - ${invoiceData.customerInfo.pincode}\n\n` +
+      `---- ORDER ITEMS ----\n` +
+      invoiceData.items
         .map(
           (i, index) =>
             `${i.name} x ${i.quantity} = ₹${(i.price * i.quantity).toLocaleString()}\n` +
             `  Customization: ${customizationText[index] || 'None'}`
         )
         .join("\n") +
-      `\n\nTotal: ₹${total.toLocaleString()}`;
+      `\n\nTotal: ₹${invoiceData.amount.toLocaleString()}`;
 
     const blob = new Blob([invoiceText], { type: "text/plain" });
     const url = window.URL.createObjectURL(blob);
 
     const a = document.createElement("a");
     a.href = url;
-    a.download = "invoice.txt";
+    a.download = `invoice_${invoiceData.orderId}.txt`;
     a.click();
   };
+  
+  // ❌ REMOVED: reverseGeocode function is removed since the maps tool import failed.
+
+  // 🆕 Handle Live Location Click - MODIFIED TO USE PLACEHOLDERS
+  const handleLiveLocation = () => {
+    if (!navigator.geolocation) {
+      setErrors(prev => ({ ...prev, form: "Geolocation is not supported by your browser." }));
+      return;
+    }
+    
+    setFetchingLocation(true);
+    setErrors(prev => ({ ...prev, form: "" }));
+
+    navigator.geolocation.getCurrentPosition((position) => {
+      const { latitude, longitude } = position.coords;
+      
+      setFetchingLocation(false);
+
+      // ⚠️ IMPORTANT NOTE: Reverse Geocoding (Lat/Lng -> Readable Address) requires a third-party API like Google Maps API.
+      // Since we don't have that API key, we pre-fill the coordinates and inform the user.
+      alert(`Successfully captured Coordinates: Latitude ${latitude}, Longitude ${longitude}. Please review the pre-filled fields.\n\nNOTE: To convert coordinates to a readable street address (reverse geocoding), you must integrate a service like Google Maps Geocoding API or a custom backend service.`);
+
+      // Pre-fill fields with coordinates/placeholders
+      setForm(prevForm => ({
+        ...prevForm,
+        address: `Coordinates: LAT ${latitude.toFixed(6)}, LNG ${longitude.toFixed(6)}`,
+        city: 'Location Fetched', // Placeholder for city
+        pincode: '000000' // Placeholder for pincode
+      }));
+      setErrors(prev => ({ ...prev, form: "Live Location coordinates captured. Reverse Geocoding API required for full address." }));
+      
+    }, (error) => {
+      setFetchingLocation(false);
+      let errorMessage = "Could not get location.";
+      if (error.code === error.PERMISSION_DENIED) {
+        errorMessage = "Location access denied. Please allow location access in your browser settings.";
+      }
+      setErrors(prev => ({ ...prev, form: `⚠️ ${errorMessage}` }));
+    });
+  };
+
+  // 🆕 Save Order to Firebase Firestore
+  const saveOrderToFirebase = async (data) => {
+    try {
+        const ordersCollectionRef = collection(db, "orders");
+        const docRef = await addDoc(ordersCollectionRef, data);
+        console.log("Order successfully written with ID: ", docRef.id);
+        return true;
+    } catch (e) {
+        console.error("Error adding document to Firebase: ", e);
+        // Display a general error to the user if saving fails
+        setErrors(prev => ({ ...prev, payment: "Payment was successful, but failed to save order! Please contact support with your payment details." }));
+        return false;
+    }
+  };
+  // 🔚 END NEW FUNCTION
 
   // Create Razorpay Order (Backend API call simulation)
   const createRazorpayOrder = async (amount) => {
     // In a real application, this would be a call to your backend
-    // For demo purposes, we'll simulate the response
-    
-    // Replace this with actual API call to your backend
-    // const response = await fetch('/api/create-razorpay-order', {
-    //   method: 'POST',
-    //   headers: {
-    //     'Content-Type': 'application/json',
-    //   },
-    //   body: JSON.stringify({ amount: amount * 100 }), // amount in paise
-    // });
-    // const order = await response.json();
-    
     // Simulated response
     return {
       id: `order_${Date.now()}`,
@@ -214,21 +267,6 @@ const Checkout = () => {
 
   // Verify Payment (Backend API call simulation)
   const verifyPayment = async (razorpayPaymentId, razorpayOrderId, razorpaySignature) => {
-    // In a real application, this would be a call to your backend
-    // Replace this with actual API call
-    // const response = await fetch('/api/verify-payment', {
-    //   method: 'POST',
-    //   headers: {
-    //     'Content-Type': 'application/json',
-    //   },
-    //   body: JSON.stringify({
-    //     razorpay_payment_id: razorpayPaymentId,
-    //     razorpay_order_id: razorpayOrderId,
-    //     razorpay_signature: razorpaySignature,
-    //   }),
-    // });
-    // return response.json();
-    
     // Simulated successful verification
     return { success: true };
   };
@@ -241,16 +279,17 @@ const Checkout = () => {
     }
 
     try {
-      // Create order on your backend
+      // Create order on your backend (simulated)
       const order = await createRazorpayOrder(total);
       
       const options = {
-        key: process.env.REACT_APP_RAZORPAY_KEY_ID, // Your Razorpay Key ID from environment variables
+        key: "rzp_test_RD3J1sajzD89a8", // Fixed: Hardcoded public key
         amount: order.amount, // Amount in paise
         currency: order.currency,
         name: "Your Store Name",
         description: "Order Payment",
-        order_id: order.id,
+        // ❌ FIX APPLIED: Removed order_id to fix 400 Bad Request in demo mode
+        // order_id: order.id, 
         handler: async function (response) {
           // Handle successful payment
           setProcessingPayment(true);
@@ -276,6 +315,14 @@ const Checkout = () => {
                 status: "confirmed",
                 createdAt: new Date().toISOString()
               };
+
+              // 🆕 SAVE TO FIREBASE
+              const saved = await saveOrderToFirebase(orderData);
+              if (!saved) {
+                  setProcessingPayment(false);
+                  return; 
+              }
+              // 🔚 END FIREBASE SAVE
 
               // Store in sessionStorage for OrderSuccess component
               sessionStorage.setItem("orderSuccessData", JSON.stringify(orderData));
@@ -356,9 +403,17 @@ const Checkout = () => {
           items: checkoutItems,
           customerInfo: form,
           paymentMethod: "cod",
-          status: "confirmed",
+          status: "pending", // COD starts as pending
           createdAt: new Date().toISOString()
         };
+
+        // 🆕 SAVE TO FIREBASE
+        const saved = await saveOrderToFirebase(orderData);
+        if (!saved) {
+            setProcessingPayment(false);
+            return;
+        }
+        // 🔚 END FIREBASE SAVE
 
         // Store in sessionStorage for OrderSuccess component
         sessionStorage.setItem("orderSuccessData", JSON.stringify(orderData));
@@ -560,6 +615,21 @@ const Checkout = () => {
           <div>
             {/* SHIPPING FORM */}
             <h3 className="text-xl font-semibold mb-4">Shipping Information</h3>
+            
+            {/* 🆕 LIVE LOCATION BUTTON */}
+            <button
+              onClick={handleLiveLocation}
+              disabled={fetchingLocation}
+              className={`w-full mb-6 py-2 rounded-lg font-medium transition-colors ${
+                fetchingLocation
+                  ? 'bg-gray-400 cursor-not-allowed'
+                  : 'bg-indigo-500 hover:bg-indigo-600'
+              } text-white`}
+            >
+              {fetchingLocation ? 'Fetching Location...' : '📍 Use Live Location'}
+            </button>
+            {/* 🔚 LIVE LOCATION BUTTON */}
+
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6">
               <div>
                 <label htmlFor="name" className="sr-only">Full Name</label>
@@ -725,14 +795,7 @@ const Checkout = () => {
               >
                 Back to Customization
               </button>
-
-              <button
-                onClick={downloadInvoice}
-                className="flex-1 bg-blue-600 hover:bg-blue-700 text-white py-3 rounded-lg font-medium transition-colors"
-              >
-                Download Invoice
-              </button>
-
+              
               <button
                 onClick={handlePayment}
                 disabled={processingPayment}

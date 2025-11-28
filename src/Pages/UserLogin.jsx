@@ -22,9 +22,16 @@ const UserLogin = () => {
 
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState("");
+  // 1. New state for password visibility
+  const [showPassword, setShowPassword] = useState(false); 
 
   const handleChange = (e) =>
     setFormData({ ...formData, [e.target.name]: e.target.value });
+
+  // 2. Function to toggle password visibility
+  const togglePasswordVisibility = () => {
+    setShowPassword(!showPassword);
+  };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -120,15 +127,29 @@ const UserLogin = () => {
               <label className="block text-sm font-medium text-gray-700 mb-2">
                 Password
               </label>
-              <input
-                type="password"
-                name="password"
-                required
-                value={formData.password}
-                onChange={handleChange}
-                className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent transition-all duration-200"
-                placeholder="Enter your password"
-              />
+              {/* Use relative positioning for the icon */}
+              <div className="relative"> 
+                <input
+                  // 3. Toggle input type between 'password' and 'text'
+                  type={showPassword ? "text" : "password"} 
+                  name="password"
+                  required
+                  value={formData.password}
+                  onChange={handleChange}
+                  // Add pr-12 to make space for the button
+                  className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent transition-all duration-200 pr-12" 
+                  placeholder="Enter your password"
+                />
+                <button
+                  type="button"
+                  onClick={togglePasswordVisibility}
+                  // Position the button absolutely inside the div
+                  className="absolute inset-y-0 right-0 pr-3 flex items-center text-xl leading-5 text-gray-600" 
+                >
+                  {/* 4. Toggle emoji icon based on state */}
+                  {showPassword ? "👁️" : "🔒"} 
+                </button>
+              </div>
             </div>
 
             <button

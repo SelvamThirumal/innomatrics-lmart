@@ -13,7 +13,8 @@ const OrderSuccess = () => {
   const [saving, setSaving] = useState(true);
   const [saved, setSaved] = useState(false);
   const [animateSuccess, setAnimateSuccess] = useState(false);
-  const [showInvoice, setShowInvoice] = useState(false);
+  // Change initial state to TRUE to automatically show the invoice modal
+  const [showInvoice, setShowInvoice] = useState(true); 
   const [showCancelModal, setShowCancelModal] = useState(false);
   const [orderCancelled, setOrderCancelled] = useState(false);
 
@@ -181,12 +182,7 @@ const OrderSuccess = () => {
           <div className="text-center mt-6 space-y-4 sm:space-y-0 sm:flex sm:justify-center sm:gap-4">
             {!orderCancelled && (
               <>
-                <button
-                  onClick={() => setShowInvoice(true)}
-                  className="w-full sm:w-auto px-6 py-3 bg-blue-600 text-white rounded-lg hover:bg-blue-700"
-                >
-                  View Invoice
-                </button>
+                {/* The 'View Invoice' button is removed because the invoice modal shows automatically. */}
                 <button
                   onClick={() => setShowCancelModal(true)}
                   className="w-full sm:w-auto px-6 py-3 bg-red-600 text-white rounded-lg hover:bg-red-700"
@@ -205,7 +201,7 @@ const OrderSuccess = () => {
         </div>
       </div>
 
-      {/* Invoice Modal */}
+      {/* Invoice Modal - Will show automatically due to initial state */}
       {showInvoice && (
         <Invoice
           orderData={orderData}

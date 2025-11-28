@@ -151,7 +151,7 @@ const Navbar = () => {
           {/* Contact and Icons - Hidden on mobile */}
           <div className="hidden md:flex items-center space-x-6">
             <div className="text-lg text-white font-bold">
-              📞 98804 44189
+              📞 8762978777
             </div>
 
             <div className="flex space-x-3">
@@ -291,7 +291,7 @@ const Navbar = () => {
           {/* Mobile Contact - Visible only on mobile */}
           <div className="md:hidden flex items-center space-x-2">
             <div className="text-lg text-white font-bold">
-              📞 9880444189
+              📞 8762978777
             </div>
             
             {/* Mobile Home Icon */}
@@ -865,7 +865,7 @@ const Navbar = () => {
                       fill="none"
                       stroke="currentColor"
                       viewBox="0 0 24 24"
-                    >
+                      >
                       <path
                         strokeLinecap="round"
                         strokeLinejoin="round"

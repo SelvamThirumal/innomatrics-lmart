@@ -26,6 +26,10 @@ const UserRegister = () => {
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
+  // 1. New states for password visibility
+  const [showPassword, setShowPassword] = useState(false); 
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false); 
+
 
   const handleChange = (e) => {
     const { name, value } = e.target;
@@ -34,6 +38,15 @@ const UserRegister = () => {
       [name]: value 
     });
   };
+
+  // 2. Toggle functions
+  const togglePasswordVisibility = () => {
+    setShowPassword(!showPassword);
+  };
+  const toggleConfirmPasswordVisibility = () => {
+    setShowConfirmPassword(!showConfirmPassword);
+  };
+
 
   const generateReferralCode = (name) => {
     const cleanName = name.replace(/\s+/g, ''); // Remove spaces
@@ -260,32 +273,58 @@ const UserRegister = () => {
               <label className="block text-sm font-medium text-gray-700 mb-2">
                 Password *
               </label>
-              <input
-                name="password"
-                type="password"
-                required
-                value={formData.password}
-                onChange={handleChange}
-                className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent transition-all duration-200"
-                placeholder="Create a password (min. 6 characters)"
-                minLength="6"
-              />
+              <div className="relative">
+                <input
+                  name="password"
+                  // 3. Toggle input type between 'password' and 'text'
+                  type={showPassword ? "text" : "password"} 
+                  required
+                  value={formData.password}
+                  onChange={handleChange}
+                  // Add pr-12 to make space for the button
+                  className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent transition-all duration-200 pr-12"
+                  placeholder="Create a password (min. 6 characters)"
+                  minLength="6"
+                />
+                <button
+                  type="button"
+                  onClick={togglePasswordVisibility}
+                  // Position the button absolutely inside the div
+                  className="absolute inset-y-0 right-0 pr-3 flex items-center text-xl leading-5 text-gray-600" 
+                >
+                  {/* 4. Toggle emoji icon based on state */}
+                  {showPassword ? "👁️" : "🔒"}
+                </button>
+              </div>
             </div>
 
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-2">
                 Confirm Password *
               </label>
-              <input
-                name="confirmPassword"
-                type="password"
-                required
-                value={formData.confirmPassword}
-                onChange={handleChange}
-                className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent transition-all duration-200"
-                placeholder="Confirm your password"
-                minLength="6"
-              />
+              <div className="relative">
+                <input
+                  name="confirmPassword"
+                  // 3. Toggle input type between 'password' and 'text'
+                  type={showConfirmPassword ? "text" : "password"}
+                  required
+                  value={formData.confirmPassword}
+                  onChange={handleChange}
+                  // Add pr-12 to make space for the button
+                  className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent transition-all duration-200 pr-12"
+                  placeholder="Confirm your password"
+                  minLength="6"
+                />
+                <button
+                  type="button"
+                  onClick={toggleConfirmPasswordVisibility}
+                  // Position the button absolutely inside the div
+                  className="absolute inset-y-0 right-0 pr-3 flex items-center text-xl leading-5 text-gray-600"
+                >
+                  {/* 4. Toggle emoji icon based on state */}
+                  {showConfirmPassword ? "👁️" : "🔒"}
+                </button>
+              </div>
             </div>
 
             <button
